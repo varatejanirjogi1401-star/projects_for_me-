@@ -1,0 +1,27 @@
+name: Build Half Adder Bitstream
+on:
+  push:
+    paths:
+      - 'ha/**'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt update
+          sudo apt install -y yosys nextpnr-xilinx f4pga openfpgaloader
+      - name: Synth
+        run: |
+          cd ha
+          yosys -p "read_verilog src/ha.v src/ha_top.v; hierarchy -top ha_top; synth_xilinx -top ha_top -blif netlist/ha.blif; write_json netlist/ha.json"
+      - name: Place and Route
+        run: |
+          cd ha
+          nextpnr-xilinx --chipdb /usr/share/nextpnr-xilinx/chipdb-xc7a35t.bin --xdc constraints/ha.xdc --json netlist/ha.json --textcfg build/ha.cfg --freq 12
+      - name: Upload Bitstream
+        uses: actions/upload-artifact@v4
+        with:
+          name: ha-bitstream
+          path: ha/build/
